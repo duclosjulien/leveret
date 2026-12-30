@@ -132,6 +132,7 @@ function useStoreValue() {
       },
       remove: (key: string, name: string) => change(setDay({ log: day.log.filter((l) => l.key !== key) }), `Retiré\u00a0: ${name}`),
       togglePin: (id: string) => change({ pins: data.pins.includes(id) ? data.pins.filter((p) => p !== id) : [...data.pins, id] }),
+      unpin: (f: Food) => change({ pins: data.pins.filter((p) => p !== f.id) }, `Retiré\u00a0: ${f.name}`),
       setKg: (kg: number) => change({ kg: Math.min(150, Math.max(40, kg)) }),
       saveFood: (f: Omit<Food, 'id'> & { id?: string }, pinned: boolean) => {
         const id = f.id ?? newId();

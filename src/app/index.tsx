@@ -1,17 +1,28 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, FoodIcon, FoodTile, Glyph, styles as ui, T, Tap } from '@/components/ui';
-import { fmt, progress, summary } from '@/lib/nutrition';
+import { fmt, type Food, progress, summary } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 export default function Today() {
-  const { day, kg, quick, countOf, add, remove, toast, undo, unsaved } = useStore();
+  const { day, kg, quick, countOf, add, remove, unpin, toast, undo, unsaved } = useStore();
   const insets = useSafeAreaInsets();
+  const [editing, setEditing] = useState(false);
   const items = progress(day, kg);
   const bottom = Math.max(insets.bottom, 16);
+
+  const removeQuick = (f: Food) => {
+    if (quick.length === 1) setEditing(false);
+    unpin(f);
+  };
+  const createFood = () => {
+    setEditing(false);
+    router.push('/food');
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: C.white }}>
@@ -47,22 +58,29 @@ export default function Today() {
           {unsaved ? <T weight={600} color={C.danger} style={{ marginBottom: 8 }}>Les données ne peuvent pas être enregistrées sur ce téléphone pour le moment.</T> : null}
           <View style={[ui.row, { justifyContent: 'space-between' }]}>
             <T accessibilityRole="header" weight="title" size={22}>Ajout rapide</T>
-            <Tap onPress={() => router.push('/foods')} style={[ui.center, { height: 44, paddingLeft: 16 }]}>
-              <T weight={600} color={C.link}>Tous les aliments</T>
-            </Tap>
+            {quick.length ? (
+              <Tap accessibilityLabel={editing ? 'Terminer la modification' : 'Modifier l’ajout rapide'} onPress={() => setEditing(!editing)} style={[ui.center, { height: 44, paddingLeft: 16 }]}>
+                <T weight={600} color={C.link}>{editing ? 'Terminé' : 'Modifier'}</T>
+              </Tap>
+            ) : null}
           </View>
           <View style={s.grid}>
             {quick.map((f) => {
               const count = countOf(f.id);
               return (
-                <Tap key={f.id} accessibilityLabel={`Ajouter ${f.name}${count ? `, ${count} aujourd’hui` : ''}`} onPress={() => add(f)} style={s.cell}>
+                <Tap
+                  key={f.id}
+                  accessibilityLabel={editing ? `Retirer ${f.name} de l’ajout rapide` : `Ajouter ${f.name}${count ? `, ${count} aujourd’hui` : ''}`}
+                  onPress={() => (editing ? removeQuick(f) : add(f))}
+                  style={s.cell}>
                   <View style={[ui.center, s.tile, { backgroundColor: f.tint }]}><FoodIcon icon={f.icon} size={50} /></View>
-                  {count ? <View style={[ui.center, s.badge]}><T weight={700} size={14} color={C.white} maxFontSizeMultiplier={1}>{count}</T></View> : null}
+                  {editing ? <View style={[ui.center, s.badge, { backgroundColor: C.danger }]}><Glyph name="minus" size={14} color={C.white} width={4} /></View> : null}
+                  {count && !editing ? <View style={[ui.center, s.badge]}><T weight={700} size={14} color={C.white} maxFontSizeMultiplier={1}>{count}</T></View> : null}
                   <T weight={600} size={14} numberOfLines={1} style={s.cellName}>{f.name}</T>
                 </Tap>
               );
             })}
-            <Tap accessibilityLabel="Créer un aliment" onPress={() => router.push('/food')} style={s.cell}>
+            <Tap accessibilityLabel="Créer un aliment" onPress={createFood} style={s.cell}>
               <View style={[ui.center, s.tile, s.newTile]}><Glyph name="plus" size={26} color={C.link} width={3} /></View>
               <T weight={600} size={14} style={s.cellName}>Nouveau</T>
             </Tap>

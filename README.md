@@ -1,8 +1,8 @@
 # Leveret
 
-A simple app for tracking daily nutrition during pregnancy: protein, calcium, iron, folate, vitamin D and choline.
+A simple app for tracking daily nutrition during pregnancy: protein, calcium, vitamin D, choline and omega-3.
 
-Tap what you ate, check off your prenatal vitamin, and see what you still need today.
+Tap what you ate and see what you still need today.
 
 ## Run it
 

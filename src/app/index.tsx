@@ -19,9 +19,9 @@ export default function Today() {
     if (quick.length === 1) setEditing(false);
     unpin(f);
   };
-  const createFood = () => {
+  const openFoods = () => {
     setEditing(false);
-    router.push('/food');
+    router.push('/foods');
   };
 
   return (
@@ -64,6 +64,7 @@ export default function Today() {
               </Tap>
             ) : null}
           </View>
+          {quick.length ? null : <T style={{ marginTop: 6 }}>Les aliments marqués d’une étoile apparaissent ici.</T>}
           <View style={s.grid}>
             {quick.map((f) => {
               const count = countOf(f.id);
@@ -80,14 +81,10 @@ export default function Today() {
                 </Tap>
               );
             })}
-            <Tap accessibilityLabel="Créer un aliment" onPress={createFood} style={s.cell}>
-              <View style={[ui.center, s.tile, s.newTile]}><Glyph name="plus" size={26} color={C.link} width={3} /></View>
-              <T weight={600} size={14} style={s.cellName}>Nouveau</T>
-            </Tap>
           </View>
 
           <T accessibilityRole="header" weight="title" size={22} style={{ marginTop: 24, marginBottom: 4 }}>Mangé aujourd’hui</T>
-          {day.log.length === 0 ? <T style={{ marginTop: 6 }}>Rien pour l’instant. Toucher un aliment ci-dessus pour l’ajouter.</T> : null}
+          {day.log.length === 0 ? <T style={{ marginTop: 6 }}>Rien pour l’instant.</T> : null}
           {day.log.map((l) => (
             <View key={l.key} style={[ui.row, ui.divider, { gap: 12, paddingVertical: 8 }]}>
               <FoodTile icon={l.icon} tint={l.tint} size={44} />
@@ -110,9 +107,8 @@ export default function Today() {
         </View>
       ) : null}
 
-      <View style={[ui.footer, ui.row, { gap: 10, paddingBottom: bottom }]}>
-        <Button label="Ajouter" onPress={() => router.push('/foods')} style={{ flex: 1 }} />
-        <Button label="Créer un repas" bg={C.button} color={C.ink} onPress={() => router.push({ pathname: '/food', params: { kind: 'meal' } })} style={{ flex: 1 }} />
+      <View style={[ui.footer, { paddingBottom: bottom }]}>
+        <Button label="Autre chose" onPress={openFoods} />
       </View>
     </View>
   );
@@ -127,7 +123,6 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -5, rowGap: 12, marginTop: 4 },
   cell: { width: '25%', paddingHorizontal: 5 },
   tile: { height: 72, borderRadius: 22 },
-  newTile: { borderWidth: 2, borderStyle: 'dashed', borderColor: '#8f88c4' },
   cellName: { marginTop: 5, textAlign: 'center' },
   badge: { position: 'absolute', top: -5, right: 1, minWidth: 24, height: 24, paddingHorizontal: 6, borderRadius: 12, backgroundColor: C.ink },
   toast: { position: 'absolute', left: 20, right: 20, paddingLeft: 20, paddingRight: 6, paddingVertical: 4, borderRadius: 26, backgroundColor: C.ink },

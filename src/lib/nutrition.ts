@@ -11,8 +11,8 @@ export type Food = {
   icon: IconName;
   tint: string;
   v: Amounts;
-  /** Meals only: how many servings of each food go in. */
-  parts?: Record<string, number>;
+  /** Listed under meals rather than ingredients. */
+  meal?: boolean;
   /** Created by the user rather than built in. */
   mine?: boolean;
 };
@@ -82,9 +82,6 @@ export const proteinGoal = (kg: number) => Math.max(NUTRIENTS[0].goal, Math.roun
 export const toInput = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 
 export const parseAmount = (text: string) => Math.max(0, parseFloat(text.replace(',', '.')) || 0);
-
-export const mealAmounts = (parts: Record<string, number>, foods: Food[]): Amounts =>
-  NUTRIENTS.map((_, i) => foods.reduce((sum, f) => sum + f.v[i] * (parts[f.id] ?? 0), 0));
 
 const pct = (x: number): `${number}%` => `${Math.min(100, x * 100)}%`;
 

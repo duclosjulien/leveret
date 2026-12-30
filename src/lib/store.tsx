@@ -14,17 +14,25 @@ type Saved = {
   pins: string[];
   /** Foods the user created, plus their edits to built-in ones. */
   custom: Record<string, Food>;
-  /** Foods the user removed. Their details stay, because meals may still contain them. */
+  /** Ids of foods the user removed. */
   removed: string[];
   days: Record<string, Day>;
 };
 
 const START: Saved = { kg: DEFAULT_KG, pins: DEFAULT_PINS, custom: {}, removed: [], days: {} };
 
+/** Meals used to be made of other foods. Now they only hold their own amounts. */
+type OldFood = Food & { parts?: Record<string, number> };
+
+const tidy = (saved: Saved): Saved => ({
+  ...saved,
+  custom: Object.fromEntries(Object.entries(saved.custom).map(([id, { parts, ...f }]: [string, OldFood]) => [id, parts ? { ...f, meal: true } : f])),
+});
+
 /** v1 amounts were protein, calcium, iron, folate, vitamin D, choline. */
 function upgrade(old: Saved): Saved {
   const omega3 = (id: string): number => {
-    const parts = old.custom[id]?.parts;
+    const parts = (old.custom[id] as OldFood | undefined)?.parts;
     if (parts) return Object.entries(parts).reduce((sum, [part, n]) => sum + omega3(part) * n, 0);
     return BASICS.find((f) => f.id === id)?.v[4] ?? 0;
   };
@@ -39,9 +47,9 @@ function upgrade(old: Saved): Saved {
 
 async function load(): Promise<Saved> {
   const text = await AsyncStorage.getItem(KEY);
-  if (text) return { ...START, ...JSON.parse(text) };
+  if (text) return tidy({ ...START, ...JSON.parse(text) });
   const old = await AsyncStorage.getItem(OLD_KEY);
-  return old ? upgrade({ ...START, ...JSON.parse(old) }) : START;
+  return old ? tidy(upgrade({ ...START, ...JSON.parse(old) })) : START;
 }
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -106,7 +114,6 @@ function useStoreValue() {
       ...BASICS.map((f) => data.custom[f.id] ?? f),
     ];
     const foods = known.filter((f) => !data.removed.includes(f.id));
-    const removedFoods = known.filter((f) => data.removed.includes(f.id));
 
     const change = (next: Partial<Saved>, text?: string) => {
       setData({ ...data, ...next });
@@ -120,26 +127,29 @@ function useStoreValue() {
       setToday(key);
       return { days: { ...data.days, [key]: { ...(data.days[key] ?? EMPTY), ...next } } };
     };
+    const eat = (f: Food) => {
+      const { log } = data.days[dayKey()] ?? EMPTY;
+      const entry = { key: newId(), foodId: f.id, name: f.name, serving: f.serving, icon: f.icon, tint: f.tint, v: f.v, at: Date.now() };
+      return setDay({ log: [entry, ...log] });
+    };
 
     return {
-      status, unsaved: status === 'unreadable' || saveFailed, day, foods, removedFoods, kg: data.kg, pins: data.pins, toast: toast?.text,
+      status, unsaved: status === 'unreadable' || saveFailed, day, foods, kg: data.kg, pins: data.pins, toast: toast?.text,
       quick: data.pins.map((id) => foods.find((f) => f.id === id)).filter((f) => f !== undefined),
       countOf: (id: string) => day.log.filter((l) => l.foodId === id).length,
-      add: (f: Food) => {
-        const { log } = data.days[dayKey()] ?? EMPTY;
-        const entry = { key: newId(), foodId: f.id, name: f.name, serving: f.serving, icon: f.icon, tint: f.tint, v: f.v, at: Date.now() };
-        change(setDay({ log: [entry, ...log] }), `Ajouté\u00a0: ${f.name}`);
-      },
+      add: (f: Food) => change(eat(f), `Ajouté\u00a0: ${f.name}`),
       remove: (key: string, name: string) => change(setDay({ log: day.log.filter((l) => l.key !== key) }), `Retiré\u00a0: ${name}`),
       togglePin: (id: string) => change({ pins: data.pins.includes(id) ? data.pins.filter((p) => p !== id) : [...data.pins, id] }),
       unpin: (f: Food) => change({ pins: data.pins.filter((p) => p !== f.id) }, `Retiré\u00a0: ${f.name}`),
       setKg: (kg: number) => change({ kg: Math.min(150, Math.max(40, kg)) }),
-      saveFood: (f: Omit<Food, 'id'> & { id?: string }, pinned: boolean) => {
+      saveFood: (f: Omit<Food, 'id'> & { id?: string }, pinned: boolean, eaten: boolean) => {
         const id = f.id ?? newId();
         const saved: Food = { ...f, id, mine: f.id ? f.mine : true };
         const pins = data.pins.filter((p) => p !== id || pinned);
         if (pinned && !pins.includes(id)) pins.push(id);
-        change({ custom: { ...data.custom, [id]: saved }, pins }, `Enregistré\u00a0: ${saved.name}`);
+        const next = { custom: { ...data.custom, [id]: saved }, pins };
+        if (eaten) change({ ...next, ...eat(saved) }, `Ajouté\u00a0: ${saved.name}`);
+        else change(next, `Enregistré\u00a0: ${saved.name}`);
       },
       deleteFood: (f: Food) => {
         change({ removed: [...data.removed, f.id], pins: data.pins.filter((p) => p !== f.id) }, `Retiré\u00a0: ${f.name}`);

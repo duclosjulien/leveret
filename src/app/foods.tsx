@@ -7,12 +7,13 @@ import type { Food } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
-const FILTERS = ['Tous', 'De base', 'Repas', 'Perso'] as const;
-const kindOf = (f: Food) => (f.parts ? 'Repas' : f.mine ? 'Perso' : 'De base');
+const FILTERS = ['Tous', 'Ingrédients', 'Repas'] as const;
+const kindOf = (f: Food) => (f.meal ? 'Repas' : 'Ingrédients');
 
 /** Lets "oeufs" find "Œufs" and "epinards" find "Épinards". */
 const plain = (text: string) => text.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
+/** Every food: log it, star it for quick add, edit it or create a new one. */
 export default function Foods() {
   const { foods, pins, countOf, add, togglePin } = useStore();
   const [query, setQuery] = useState('');
@@ -20,10 +21,24 @@ export default function Foods() {
   const q = plain(query.trim());
   const shown = foods.filter((f) => (filter === 'Tous' || kindOf(f) === filter) && plain(f.name).includes(q));
 
+  const create = (kind: 'ingredient' | 'meal') => {
+    // So the new one is in view on return.
+    setQuery('');
+    setFilter('Tous');
+    router.push({ pathname: '/food', params: { kind } });
+  };
+
   return (
-    <Sheet title="Tous les aliments" footer={<Button label="Créer un aliment" bg={C.yellow} color={C.ink} onPress={() => router.push('/food')} />}>
+    <Sheet
+      title="Autre chose"
+      footer={
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          <Button label="Nouvel ingrédient" bg={C.yellow} color={C.ink} onPress={() => create('ingredient')} style={{ flex: 1 }} />
+          <Button label="Nouveau repas" bg={C.button} color={C.ink} onPress={() => create('meal')} style={{ flex: 1 }} />
+        </View>
+      }>
       <View style={{ paddingHorizontal: 20, gap: 10, paddingBottom: 6 }}>
-        <TextInput accessibilityLabel="Rechercher un aliment" placeholder="Rechercher un aliment ou un repas" placeholderTextColor={C.soft} value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" style={[ui.input, { borderRadius: 24, paddingHorizontal: 18 }]} />
+        <TextInput accessibilityLabel="Rechercher un aliment" placeholder="Rechercher un ingrédient ou un repas" placeholderTextColor={C.soft} value={query} onChangeText={setQuery} autoCorrect={false} clearButtonMode="while-editing" style={[ui.input, { borderRadius: 24, paddingHorizontal: 18 }]} />
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {FILTERS.map((name) => {
             const on = name === filter;
@@ -41,7 +56,7 @@ export default function Foods() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 16 }}
-        ListEmptyComponent={<T style={{ marginTop: 20 }}>{q ? 'Aucun résultat. Le créer ci-dessous pour le garder dans la liste.' : 'Rien pour l’instant. Les aliments et repas créés apparaissent ici.'}</T>}
+        ListEmptyComponent={<T style={{ marginTop: 20 }}>{q ? 'Aucun résultat. Le créer ci-dessous pour le garder dans la liste.' : 'Rien pour l’instant. Les repas créés apparaissent ici.'}</T>}
         renderItem={({ item: f }) => {
           const count = countOf(f.id);
           const pinned = pins.includes(f.id);
